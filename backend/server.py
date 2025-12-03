@@ -92,10 +92,20 @@ async def generate_tryon(input_data: TryOnCreate):
         # Prepare the prompt for OpenAI
         if input_data.prompt:
             # Text-based outfit description
-            final_prompt = f"""Transform this person to wear the following outfit: {input_data.prompt}. 
-Maintain the person's exact pose, body structure, face, and background. 
-Only change the clothing to match the description. 
-Photorealistic, high quality, natural lighting."""
+            final_prompt = f"""Create an image of this person wearing: {input_data.prompt}
+
+CRITICAL REQUIREMENTS - MUST PRESERVE:
+- Exact same face, facial features, and facial structure
+- Same gender identity
+- Same skin tone and complexion
+- Same facial expression
+- Same body proportions and pose
+- Same background and lighting
+- Same hair style and color
+
+ONLY CHANGE: The clothing/outfit to match "{input_data.prompt}"
+
+Style: Photorealistic, high quality, natural lighting, seamless clothing integration."""
             logger.info(f"Using text prompt: {input_data.prompt}")
             
             # Use image generation with prompt
