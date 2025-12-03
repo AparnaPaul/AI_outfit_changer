@@ -42,6 +42,37 @@ const LandingPage = () => {
         </div>
       </section>
 
+      {/* Showcase Section */}
+      <section className="container mx-auto px-6 py-20">
+        <h2 className="text-4xl font-bold text-center text-white mb-16">See the Magic in Action</h2>
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="group relative overflow-hidden rounded-2xl transform transition-all duration-300 hover:scale-105">
+            <img 
+              src="https://images.unsplash.com/photo-1733324961705-97bd6cd7f4ba" 
+              alt="Fashion showcase 1"
+              className="w-full h-80 object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-purple-900/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          </div>
+          <div className="group relative overflow-hidden rounded-2xl transform transition-all duration-300 hover:scale-105">
+            <img 
+              src="https://images.unsplash.com/photo-1733322992706-1210ca79f4df" 
+              alt="Fashion showcase 2"
+              className="w-full h-80 object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-blue-900/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          </div>
+          <div className="group relative overflow-hidden rounded-2xl transform transition-all duration-300 hover:scale-105">
+            <img 
+              src="https://images.unsplash.com/photo-1733322987002-2d20ff6a527a" 
+              alt="Fashion showcase 3"
+              className="w-full h-80 object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-purple-900/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          </div>
+        </div>
+      </section>
+
       {/* How It Works */}
       <section className="container mx-auto px-6 py-20">
         <h2 className="text-4xl font-bold text-center text-white mb-16">How It Works</h2>
