@@ -103,7 +103,7 @@ Photorealistic, high quality, natural lighting."""
                 prompt=final_prompt,
                 model="gpt-image-1",
                 number_of_images=1,
-                quality="hd"
+                quality="high"
             )
             
             if not images or len(images) == 0:
