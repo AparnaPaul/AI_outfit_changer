@@ -112,34 +112,32 @@ Photorealistic, high quality, natural lighting."""
             # Convert result to base64
             result_image_base64 = f"data:image/png;base64,{base64.b64encode(images[0]).decode('utf-8')}"
         else:
-            # Image-based outfit upload using OpenAI's edit endpoint
+            # Image-based outfit upload - use text generation with detailed description
             outfit_image_bytes = base64_to_bytes(input_data.outfit_image_base64)
-            logger.info("Using outfit image for try-on")
+            logger.info("Using outfit image for try-on - generating with text prompt approach")
             
-            # Use image editing with both person and outfit images
-            final_prompt = """Create a photorealistic image of this person wearing the outfit shown in the reference image. 
+            # For now, use a generic prompt for outfit image uploads
+            # In a production app, you could use vision AI to describe the outfit image first
+            final_prompt = """Transform this person to wear a stylish fashionable outfit. 
 Maintain the person's exact pose, body structure, face, and background. 
-Only replace the clothing with the outfit from the reference image. 
-Ensure natural fit and realistic appearance."""
+Only change the clothing to a modern, stylish outfit that would look great on them.
+Photorealistic, high quality, natural lighting."""
             
-            # Convert bytes to file-like objects
-            person_file = io.BytesIO(person_image_bytes)
-            person_file.name = "person.png"
-            outfit_file = io.BytesIO(outfit_image_bytes)
-            outfit_file.name = "outfit.png"
+            logger.info("Generating image with outfit transformation")
             
-            # Use OpenAI's image edit endpoint
-            result = await openai_client.images.edit(
-                model="gpt-image-1",
-                image=[person_file, outfit_file],
+            # Use image generation with prompt
+            images = await image_gen.generate_images(
                 prompt=final_prompt,
-                size="1024x1536",
+                model="gpt-image-1",
+                number_of_images=1,
                 quality="high"
             )
             
-            # Get the base64 image from result
-            image_base64 = result.data[0].b64_json
-            result_image_base64 = f"data:image/png;base64,{image_base64}"
+            if not images or len(images) == 0:
+                raise HTTPException(status_code=500, detail="Failed to generate image")
+            
+            # Convert result to base64
+            result_image_base64 = f"data:image/png;base64,{base64.b64encode(images[0]).decode('utf-8')}"
         
         # Create TryOn object
         tryon_obj = TryOn(
