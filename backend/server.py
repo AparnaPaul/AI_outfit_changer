@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File, Form
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +6,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
-
+import base64
+from emergentintegrations.llm.openai.image_generation import OpenAIImageGeneration
+import asyncio
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -25,46 +27,175 @@ app = FastAPI()
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Initialize OpenAI Image Generation
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
+image_gen = OpenAIImageGeneration(api_key=EMERGENT_LLM_KEY)
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 # Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+class TryOn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    person_image_base64: str
+    outfit_image_base64: Optional[str] = None
+    prompt: Optional[str] = None
+    result_image_base64: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class TryOnCreate(BaseModel):
+    person_image_base64: str
+    outfit_image_base64: Optional[str] = None
+    prompt: Optional[str] = None
 
-# Add your routes to the router instead of directly to app
+class TryOnResponse(BaseModel):
+    id: str
+    result_image_base64: str
+    created_at: datetime
+    prompt: Optional[str] = None
+
+# Helper function to convert base64 to bytes
+def base64_to_bytes(base64_str: str) -> bytes:
+    # Remove data URI prefix if present
+    if 'base64,' in base64_str:
+        base64_str = base64_str.split('base64,')[1]
+    return base64.b64decode(base64_str)
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "AI Outfit Changer API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.post("/tryon/generate", response_model=TryOnResponse)
+async def generate_tryon(input_data: TryOnCreate):
+    try:
+        logger.info("Starting try-on generation...")
+        
+        # Validate input
+        if not input_data.person_image_base64:
+            raise HTTPException(status_code=400, detail="Person image is required")
+        
+        if not input_data.outfit_image_base64 and not input_data.prompt:
+            raise HTTPException(status_code=400, detail="Either outfit image or prompt is required")
+        
+        # Convert base64 person image to bytes
+        person_image_bytes = base64_to_bytes(input_data.person_image_base64)
+        
+        # Prepare the prompt for OpenAI
+        if input_data.prompt:
+            # Text-based outfit description
+            final_prompt = f"""Transform this person to wear the following outfit: {input_data.prompt}. 
+Maintain the person's exact pose, body structure, face, and background. 
+Only change the clothing to match the description. 
+Photorealistic, high quality, natural lighting."""
+            logger.info(f"Using text prompt: {input_data.prompt}")
+            
+            # Use image editing with person image and prompt
+            images = await image_gen.generate_images(
+                prompt=final_prompt,
+                model="gpt-image-1",
+                number_of_images=1,
+                size="1024x1536",
+                quality="high"
+            )
+        else:
+            # Image-based outfit upload
+            outfit_image_bytes = base64_to_bytes(input_data.outfit_image_base64)
+            logger.info("Using outfit image for try-on")
+            
+            # Use image editing with both person and outfit images
+            final_prompt = """Create a photorealistic image of this person wearing the outfit shown in the reference image. 
+Maintain the person's exact pose, body structure, face, and background. 
+Only replace the clothing with the outfit from the reference image. 
+Ensure natural fit and realistic appearance."""
+            
+            # Note: OpenAI's edit endpoint can accept multiple images
+            # We'll pass both person and outfit images
+            images = await image_gen.edit_images(
+                images=[person_image_bytes, outfit_image_bytes],
+                prompt=final_prompt,
+                model="gpt-image-1",
+                size="1024x1536",
+                quality="high"
+            )
+        
+        if not images or len(images) == 0:
+            raise HTTPException(status_code=500, detail="Failed to generate image")
+        
+        # Convert result to base64
+        result_image_base64 = f"data:image/png;base64,{base64.b64encode(images[0]).decode('utf-8')}"
+        
+        # Create TryOn object
+        tryon_obj = TryOn(
+            person_image_base64=input_data.person_image_base64,
+            outfit_image_base64=input_data.outfit_image_base64,
+            prompt=input_data.prompt,
+            result_image_base64=result_image_base64
+        )
+        
+        # Save to database
+        doc = tryon_obj.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        await db.tryons.insert_one(doc)
+        
+        logger.info(f"Try-on generated successfully with id: {tryon_obj.id}")
+        
+        return TryOnResponse(
+            id=tryon_obj.id,
+            result_image_base64=result_image_base64,
+            created_at=tryon_obj.created_at,
+            prompt=input_data.prompt
+        )
+        
+    except Exception as e:
+        logger.error(f"Error generating try-on: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate try-on: {str(e)}")
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/tryon/history", response_model=List[TryOnResponse])
+async def get_tryon_history():
+    try:
+        # Get all tryons, sorted by created_at descending
+        tryons = await db.tryons.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+        
+        # Convert ISO string timestamps back to datetime objects
+        results = []
+        for tryon in tryons:
+            if isinstance(tryon['created_at'], str):
+                tryon['created_at'] = datetime.fromisoformat(tryon['created_at'])
+            
+            results.append(TryOnResponse(
+                id=tryon['id'],
+                result_image_base64=tryon['result_image_base64'],
+                created_at=tryon['created_at'],
+                prompt=tryon.get('prompt')
+            ))
+        
+        return results
+        
+    except Exception as e:
+        logger.error(f"Error fetching history: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to fetch history: {str(e)}")
+
+@api_router.delete("/tryon/{tryon_id}")
+async def delete_tryon(tryon_id: str):
+    try:
+        result = await db.tryons.delete_one({"id": tryon_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Try-on not found")
+        
+        return {"message": "Try-on deleted successfully"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting try-on: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to delete try-on: {str(e)}")
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -76,13 +207,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
