@@ -176,9 +176,13 @@ const TryOnApp = () => {
       <div className="container mx-auto px-6 py-8">
         {!result ? (
           <div className="max-w-6xl mx-auto">
-            <h1 className="text-4xl font-bold text-white text-center mb-8">
+            <h1 className="text-4xl font-bold text-white text-center mb-4">
               Virtual Try-On Studio
             </h1>
+            
+            <p className="text-center text-gray-300 mb-8 max-w-2xl mx-auto">
+              Upload your photo and choose an outfit. Our AI will change only your clothing while preserving your face, skin tone, expression, and body structure.
+            </p>
 
             {error && (
               <div className="mb-6 p-4 bg-red-500/20 border border-red-500 rounded-lg text-red-200">
