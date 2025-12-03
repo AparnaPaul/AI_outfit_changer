@@ -163,6 +163,8 @@ Ensure natural fit and realistic appearance."""
             prompt=input_data.prompt
         )
         
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error generating try-on: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to generate try-on: {str(e)}")
