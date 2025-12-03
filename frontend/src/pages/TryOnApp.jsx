@@ -99,10 +99,10 @@ const TryOnApp = () => {
         )
       };
 
-      setLoadingMessage('AI is working its magic... This may take 30-60 seconds');
+      setLoadingMessage('AI is working its magic... This may take 1-2 minutes');
       
       const response = await axios.post(`${API}/tryon/generate`, payload, {
-        timeout: 120000 // 2 minutes timeout
+        timeout: 300000 // 5 minutes timeout
       });
 
       setLoadingMessage('Processing complete!');
