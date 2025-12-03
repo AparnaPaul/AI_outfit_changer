@@ -260,39 +260,44 @@ const TryOnApp = () => {
                 </div>
 
                 {outfitMode === 'upload' ? (
-                  <div className="border-2 border-dashed border-blue-400 rounded-xl p-8 text-center hover:border-blue-300 transition-colors">
-                    {outfitImagePreview ? (
-                      <div className="relative">
-                        <img
-                          src={outfitImagePreview}
-                          alt="Outfit preview"
-                          className="max-h-80 mx-auto rounded-lg"
-                        />
-                        <button
-                          onClick={() => {
-                            setOutfitImage(null);
-                            setOutfitImagePreview(null);
-                          }}
-                          className="absolute top-2 right-2 bg-red-500 text-white px-3 py-1 rounded-lg text-sm hover:bg-red-600"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="cursor-pointer">
-                        <div className="flex flex-col items-center">
-                          <ImageIcon className="w-12 h-12 text-blue-400 mb-3" />
-                          <p className="text-white mb-2">Upload outfit image</p>
-                          <p className="text-gray-400 text-sm">JPG, PNG (Max 10MB)</p>
+                  <div>
+                    <div className="border-2 border-dashed border-blue-400 rounded-xl p-8 text-center hover:border-blue-300 transition-colors">
+                      {outfitImagePreview ? (
+                        <div className="relative">
+                          <img
+                            src={outfitImagePreview}
+                            alt="Outfit preview"
+                            className="max-h-80 mx-auto rounded-lg"
+                          />
+                          <button
+                            onClick={() => {
+                              setOutfitImage(null);
+                              setOutfitImagePreview(null);
+                            }}
+                            className="absolute top-2 right-2 bg-red-500 text-white px-3 py-1 rounded-lg text-sm hover:bg-red-600"
+                          >
+                            Remove
+                          </button>
                         </div>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png"
-                          onChange={handleOutfitImageUpload}
-                          className="hidden"
-                        />
-                      </label>
-                    )}
+                      ) : (
+                        <label className="cursor-pointer">
+                          <div className="flex flex-col items-center">
+                            <ImageIcon className="w-12 h-12 text-blue-400 mb-3" />
+                            <p className="text-white mb-2">Upload outfit image</p>
+                            <p className="text-gray-400 text-sm">JPG, PNG (Max 10MB)</p>
+                          </div>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png"
+                            onChange={handleOutfitImageUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                    </div>
+                    <p className="text-gray-400 text-xs mt-2 text-center">
+                      Note: AI will generate a stylish outfit for you. For specific outfits, use the "Describe" option for best results.
+                    </p>
                   </div>
                 ) : (
                   <div>
