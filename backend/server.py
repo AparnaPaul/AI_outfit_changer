@@ -128,10 +128,20 @@ Style: Photorealistic, high quality, natural lighting, seamless clothing integra
             
             # For now, use a generic prompt for outfit image uploads
             # In a production app, you could use vision AI to describe the outfit image first
-            final_prompt = """Transform this person to wear a stylish fashionable outfit. 
-Maintain the person's exact pose, body structure, face, and background. 
-Only change the clothing to a modern, stylish outfit that would look great on them.
-Photorealistic, high quality, natural lighting."""
+            final_prompt = """Create an image of this person wearing a modern, stylish, fashionable outfit.
+
+CRITICAL REQUIREMENTS - MUST PRESERVE:
+- Exact same face, facial features, and facial structure
+- Same gender identity
+- Same skin tone and complexion
+- Same facial expression
+- Same body proportions and pose
+- Same background and lighting
+- Same hair style and color
+
+ONLY CHANGE: The clothing/outfit to a modern, stylish, fashionable ensemble that suits them.
+
+Style: Photorealistic, high quality, natural lighting, seamless clothing integration."""
             
             logger.info("Generating image with outfit transformation")
             
